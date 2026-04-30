@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>✨ Smart Quotes Generator | Wisdom & Inspiration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* subtle, keeps interface clean */
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: 'Poppins', system-ui, 'Segoe UI', 'Inter', sans-serif;
+            background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            transition: background 0.3s ease, backdrop-filter 0.2s;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* particle canvas background (subtle animation) */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.5;
+        }
+
+        /* main container */
+        .app-container {
+            max-width: 700px;
+            width: 100%;
+            z-index: 10;
+            position: relative;
+        }
+
+        /* glassmorphism / neumorphism card */
+        .quote-card {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(14px);
+            border-radius: 3rem;
+            padding: 2rem 1.8rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            text-align: center;
+        }
+
+        /* dynamic brightness & width & text-size via JS styles */
+        .quote-text {
+            font-weight: 600;
+            line-height: 1.4;
+            transition: font-size 0.2s ease, color 0.2s;
+            color: #1f2937;
+        }
+
+        .quote-author {
+            margin-top: 1rem;
+            font-style: italic;
+            font-weight: 500;
+            opacity: 0.85;
+            transition: font-size 0.2s;
+            color: #2d3e50;
+        }
+
+        /* control groups */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.8rem;
+            margin: 1.8rem 0 1.2rem;
+        }
+
+        button {
+            background: rgba(255, 255, 255, 0.3);
+            border: none;
+ backdrop-filter: blur(8px);
+            padding: 0.7rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            font-family: inherit;
+            color: #0f172a;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.6);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .category-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.6rem;
+            margin-bottom: 1.8rem;
+        }
+
+        .cat-btn {
+            background: rgba(0, 0, 0, 0.25);
+            color: white;
+            font-weight: 500;
+            backdrop-filter: blur(4px);
+            padding: 0.4rem 1rem;
+            border-radius: 30px;
+            font-size: 0.8rem;
+        }
+
+        .cat-btn.active {
+            background: #facc15;
+            color: #0f172a;
+            box-shadow: 0 0 8px gold;
+        }
+
+        /* slider row */
+        .slider-panel {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 2rem;
+            padding: 0.9rem 1.2rem;
+            margin: 1rem 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .slider-item {
+            flex: 1;
+            min-width: 100px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: white;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            -webkit-appearance: none;
+            background: #e2e8f0;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #facc15;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 6px gold;
+        }
+
+        .slider-value {
+            background: #00000066;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            text-align: center;
+            color: white;
+        }
+
+        /* auto toggle */
+        .auto-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: #ffffff1a;
+            border-radius: 40px;
+            padding: 0.3rem 1rem;
+            width: fit-content;
+            margin: 0 auto 1rem auto;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider-round {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.3s;
+            border-radius: 34px;
+        }
+
+        .slider-round:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider-round {
+            background-color: #facc15;
+        }
+
+        input:checked + .slider-round:before {
+            transform: translateX(22px);
+        }
+
+        /* dark mode body class */
+        body.dark-mode {
+            background: linear-gradient(145deg, #0a0c14 0%, #111827 100%);
+        }
+
+        body.dark-mode .quote-card {
+            background: rgba(0, 0, 0, 0.55);
+            border-color: #475569;
+            color: #f1f5f9;
+        }
+
+        body.dark-mode .quote-text,
+        body.dark-mode .quote-author {
+            color: #f1f5f9;
+        }
+
+        /* greeting */
+        .greeting {
+            font-size: 0.85rem;
+            font-weight: 500;
+            background: #ffffff30;
+            display: inline-block;
+            padding: 0.2rem 1rem;
+            border-radius: 60px;
+            margin-bottom: 1rem;
+            backdrop-filter: blur(4px);
+        }
+
+        /* favorite section */
+        .favorite-section {
+            margin-top: 2rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 2rem;
+            padding: 1rem;
+            backdrop-filter: blur(8px);
+        }
+
+        .fav-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-weight: bold;
+            color: #facc15;
+            margin-bottom: 0.8rem;
+        }
+
+        .fav-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            max-height: 100px;
+            overflow-y: auto;
+            font-size: 0.8rem;
+        }
+
+        .fav-item {
+            background: rgba(250, 204, 21, 0.2);
+            padding: 0.2rem 0.7rem;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        .fav-item:hover {
+            background: #facc15;
+            color: black;
+        }
+
+        .remove-fav {
+            background: none;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0 2px;
+            color: #ffb347;
+        }
+
+        @media (max-width: 550px) {
+            .quote-card {
+                padding: 1.5rem;
+            }
+            .slider-panel {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="particle-canvas"></canvas>
+
+<div class="app-container">
+    <div class="quote-card" id="quoteCard">
+        <div class="greeting" id="greetingMsg">✨ Stay Positive! Good Morning ☀️</div>
+        <div class="quote-text" id="quoteText">“The only limit is your mind.”</div>
+        <div class="quote-author" id="quoteAuthor">— Anonymous</div>
+        
+        <div class="controls">
+            <button id="newQuoteBtn">✨ New Quote</button>
+            <button id="copyBtn">📋 Copy</button>
+            <button id="shareBtn">📤 Share</button>
+            <button id="darkModeToggle">🌙 Dark Mode</button>
+        </div>
+
+        <div class="category-buttons" id="categoryContainer">
+            <!-- dynamic cats from JS -->
+        </div>
+
+        <div class="auto-toggle">
+            <span>🎵 Auto Rotate</span>
+            <label class="switch">
+                <input type="checkbox" id="autoToggleCheckbox">
+                <span class="slider-round"></span>
+            </label>
+            <span id="autoStatus">OFF</span>
+        </div>
+
+        <div class="slider-panel">
+            <div class="slider-item">
+                <span>🔤 Text Size</span>
+                <input type="range" id="textSizeSlider" min="12" max="42" value="24">
+                <span class="slider-value" id="textSizeVal">24px</span>
+            </div>
+            <div class="slider-item">
+                <span>💡 Brightness</span>
+                <input type="range" id="brightnessSlider" min="0.4" max="1.4" step="0.01" value="1">
+                <span class="slider-value" id="brightnessVal">1.00</span>
+            </div>
+            <div class="slider-item">
+                <span>📦 Box Width</span>
+                <input type="range" id="widthSlider" min="60" max="98" value="85">
+                <span class="slider-value" id="widthVal">85%</span>
+            </div>
+        </div>
+
+        <!-- Favorites -->
+        <div class="favorite-section">
+            <div class="fav-title">
+                <span>❤️ Favorite Quotes</span>
+                <button id="clearFavBtn" style="background: none; padding: 0.2rem 0.6rem; font-size: 0.7rem;">Clear</button>
+            </div>
+            <div id="favoritesList" class="fav-list">⭐ Click heart icon on quote to save</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- QUOTES DATABASE (Categories) ----------
+    const quotesDB = [
+        { text: "The future belongs to those who believe in the beauty of their dreams.", author: "Eleanor Roosevelt", category: "Motivation" },
+        { text: "You are the average of the five people you spend the most time with.", author: "Jim Rohn", category: "Success" },
+        { text: "Love all, trust a few, do wrong to none.", author: "William Shakespeare", category: "Love" },
+        { text: "Life is what happens when you're busy making other plans.", author: "John Lennon", category: "Life" },
+        { text: "Stay hungry, stay foolish.", author: "Steve Jobs", category: "Motivation" },
+        { text: "The only way to do great work is to love what you do.", author: "Steve Jobs", category: "Success" },
+        { text: "A successful man is one who can lay a firm foundation with the bricks others have thrown at him.", author: "David Brinkley", category: "Success" },
+        { text: "Where there is love, there is life.", author: "Mahatma Gandhi", category: "Love" },
+        { text: "In the middle of difficulty lies opportunity.", author: "Albert Einstein", category: "Life" },
+        { text: "I'm not funny. What I am is brave.", author: "Lucille Ball", category: "Funny" },
+        { text: "Before you marry a person, you should first make them use a computer with slow internet.", author: "Unknown", category: "Funny" },
+        { text: "Believe you can and you're halfway there.", author: "Theodore Roosevelt", category: "Motivation" },
+        { text: "Life is really simple, but we insist on making it complicated.", author: "Confucius", category: "Life" },
+        { text: "You've gotta dance like there's nobody watching.", author: "William W. Purkey", category: "Love" },
+        { text: "The only limit to our realization of tomorrow is our doubts of today.", author: "Franklin D. Roosevelt", category: "Motivation" }
+    ];
+
+    let currentQuoteObj = null;
+    let activeCategory = "All";
+    let autoInterval = null;
+    let isAutoOn = false;
+
+    // DOM elements
+    const quoteTextDiv = document.getElementById("quoteText");
+    const quoteAuthorDiv = document.getElementById("quoteAuthor");
+    const newQuoteBtn = document.getElementById("newQuoteBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const shareBtn = document.getElementById("shareBtn");
+    const darkToggle = document.getElementById("darkModeToggle");
+    const autoCheck = document.getElementById("autoToggleCheckbox");
+    const autoStatusSpan = document.getElementById("autoStatus");
+    const categoryContainer = document.getElementById("categoryContainer");
+    const textSizeSlider = document.getElementById("textSizeSlider");
+    const brightnessSlider = document.getElementById("brightnessSlider");
+    const widthSlider = document.getElementById("widthSlider");
+    const textSizeVal = document.getElementById("textSizeVal");
+    const brightnessVal = document.getElementById("brightnessVal");
+    const widthVal = document.getElementById("widthVal");
+    const greetingMsgDiv = document.getElementById("greetingMsg");
+    const favListDiv = document.getElementById("favoritesList");
+    const clearFavBtn = document.getElementById("clearFavBtn");
+
+    // Favorites array
+    let favorites = JSON.parse(localStorage.getItem("smartQuotesFav")) || [];
+
+    // Helper: update greeting based on time
+    function updateGreeting() {
+        const hours = new Date().getHours();
+        let msg = "";
+        if (hours < 12) msg = "✨ Stay Positive! Good Morning ☀️";
+        else if (hours < 18) msg = "🌟 Keep Shining! Good Afternoon 🌤️";
+        else msg = "🌙 Keep Going! Good Evening ✨";
+        greetingMsgDiv.textContent = msg;
+    }
+    updateGreeting();
+    setInterval(updateGreeting, 60000);
+
+    // Get filtered quotes based on category
+    function getFilteredQuotes() {
+        if (activeCategory === "All") return quotesDB;
+        return quotesDB.filter(q => q.category === activeCategory);
+    }
+
+    // get random quote from current filter
+    function getRandomQuoteByCategory() {
+        const filtered = getFilteredQuotes();
+        if (filtered.length === 0) return { text: "No quotes in this category! Add some ✍️", author: "Inspirer", category: "Life" };
+        const randomIndex = Math.floor(Math.random() * filtered.length);
+        return filtered[randomIndex];
+    }
+
+    // fade animation + update quote
+    function updateQuoteWithFade(quoteObj) {
+        const card = document.getElementById("quoteCard");
+        card.style.transition = "opacity 0.25s";
+        card.style.opacity = "0";
+        setTimeout(() => {
+            quoteTextDiv.textContent = `“${quoteObj.text}”`;
+            quoteAuthorDiv.textContent = `— ${quoteObj.author}`;
+            currentQuoteObj = quoteObj;
+            card.style.opacity = "1";
+            // optional click sound effect (beep-like using web audio)
+            playClickSound();
+        }, 150);
+    }
+
+    function loadNewQuote() {
+        const newQ = getRandomQuoteByCategory();
+        updateQuoteWithFade(newQ);
+    }
+
+    // sound effect mild (optional)
+    function playClickSound() {
+        try {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.frequency.value = 880;
+            gainNode.gain.value = 0.1;
+            oscillator.start();
+            gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.3);
+            oscillator.stop(audioCtx.currentTime + 0.2);
+        } catch(e) { /* silent fallback */ }
+    }
+
+    // copy to clipboard
+    function copyQuote() {
+        if (!currentQuoteObj) return;
+        const textToCopy = `“${currentQuoteObj.text}” — ${currentQuoteObj.author}`;
+        navigator.clipboard.writeText(textToCopy).then(() => {
+            alert("📋 Quote copied!");
+        }).catch(() => alert("Copy failed"));
+    }
+
+    // share (WhatsApp / Twitter style)
+    function shareQuote() {
+        if (!currentQuoteObj) return;
+        const shareText = `“${currentQuoteObj.text}” — ${currentQuoteObj.author}`;
+        if (navigator.share) {
+            navigator.share({ title: "Smart Quote", text: shareText }).catch(()=>{});
+        } else {
+            window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank");
+        }
+    }
+
+    // Category rendering + event listeners
+    function buildCategoryButtons() {
+        const categories = ["All", "Motivation", "Love", "Success", "Life", "Funny"];
+        categoryContainer.innerHTML = "";
+        categories.forEach(cat => {
+            const btn = document.createElement("button");
+            btn.textContent = cat;
+            btn.classList.add("cat-btn");
+            if (activeCategory === cat) btn.classList.add("active");
+            btn.addEventListener("click", () => {
+                activeCategory = cat;
+                document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                loadNewQuote(); // refresh with new category
+            });
+            categoryContainer.appendChild(btn);
+        });
+    }
+
+    // Auto quote toggle
+    function startAutoRotation() {
+        if (autoInterval) clearInterval(autoInterval);
+        autoInterval = setInterval(() => {
+            loadNewQuote();
+        }, 7000);
+    }
+    function stopAutoRotation() {
+        if (autoInterval) {
+            clearInterval(autoInterval);
+            autoInterval = null;
+        }
+    }
+    function toggleAuto(e) {
+        isAutoOn = autoCheck.checked;
+        if (isAutoOn) {
+            startAutoRotation();
+            autoStatusSpan.textContent = "ON 🎵";
+        } else {
+            stopAutoRotation();
+            autoStatusSpan.textContent = "OFF";
+        }
+    }
+
+    // Slider live updates
+    function updateTextSize(val) {
+        quoteTextDiv.style.fontSize = `${val}px`;
+        quoteAuthorDiv.style.fontSize = `${Math.max(12, val * 0.7)}px`;
+        textSizeVal.textContent = `${val}px`;
+    }
+    function updateBrightness(val) {
+        document.body.style.filter = `brightness(${val})`;
+        brightnessVal.textContent = val.toFixed(2);
+    }
+    function updateBoxWidth(val) {
+        const card = document.querySelector(".quote-card");
+        card.style.width = `${val}%`;
+        card.style.margin = "0 auto";
+        widthVal.textContent = `${val}%`;
+    }
+
+    // Dark mode
+    function toggleDarkMode() {
+        document.body.classList.toggle("dark-mode");
+        const isDark = document.body.classList.contains("dark-mode");
+        darkToggle.innerHTML = isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
+    }
+
+    // Favorites functionality
+    function saveFavoritesToLocal() {
+        localStorage.setItem("smartQuotesFav", JSON.stringify(favorites));
+        renderFavorites();
+    }
+    function addCurrentToFavorites() {
+        if (!currentQuoteObj) return;
+        const exists = favorites.some(fav => fav.text === currentQuoteObj.text && fav.author === currentQuoteObj.author);
+        if (!exists) {
+            favorites.push({ ...currentQuoteObj });
+            saveFavoritesToLocal();
+            playClickSound();
+        } else {
+            alert("❤️ Quote already in favorites!");
+        }
+    }
+    function removeFavorite(index) {
+        favorites.splice(index, 1);
+        saveFavoritesToLocal();
+    }
+    function renderFavorites() {
+        if (favorites.length === 0) {
+            favListDiv.innerHTML = "⭐ No favorites yet. Click ❤️ on a quote to save.";
+            return;
+        }
+        favListDiv.innerHTML = "";
+        favorites.forEach((fav, idx) => {
+            const div = document.createElement("div");
+            div.className = "fav-item";
+            div.innerHTML = `
+                <span style="max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">“${fav.text.slice(0, 35)}” - ${fav.author.slice(0, 12)}</span>
+                <button class="remove-fav" data-index="${idx}">✖️</button>
+            `;
+            div.addEventListener("click", (e) => {
+                if (e.target.classList.contains("remove-fav")) return;
+                // load this favorite quote
+                updateQuoteWithFade(fav);
+            });
+            const delBtn = div.querySelector(".remove-fav");
+            delBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                removeFavorite(idx);
+            });
+            favListDiv.appendChild(div);
+        });
+    }
+
+    // add own quote modal (bonus: simple prompt for user-created quotes)
+    function allowUserAddQuote() {
+        let newText = prompt("✍️ Enter your inspiring quote:", "Your words here...");
+        if (!newText) return;
+        let newAuthor = prompt("Author name:", "Anonymous");
+        if (!newAuthor) newAuthor = "Anonymous";
+        let newCat = prompt("Category (Motivation, Love, Success, Life, Funny):", "Life");
+        const validCats = ["Motivation", "Love", "Success", "Life", "Funny"];
+        let finalCat = validCats.includes(newCat) ? newCat : "Life";
+        quotesDB.push({ text: newText, author: newAuthor, category: finalCat });
+        alert("✅ Your quote added! It's now part of the library.");
+        buildCategoryButtons(); // refresh cat buttons (in case categories new)
+        if (activeCategory === finalCat || activeCategory === "All") loadNewQuote();
+    }
+    
+    // particle background effect (subtle)
+    function initParticles() {
+        const canvas = document.getElementById("particle-canvas");
+        const ctx = canvas.getContext("2d");
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+        let particles = [];
+        const PARTICLE_COUNT = 70;
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            particles.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                radius: Math.random() * 3 + 1,
+                alpha: Math.random() * 0.4 + 0.1,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: (Math.random() - 0.5) * 0.2
+            });
+        }
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = "#ffffff";
+            for (let p of particles) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 240, 170, ${p.alpha})`;
+                ctx.fill();
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0) p.x = width;
+                if (p.x > width) p.x = 0;
+                if (p.y < 0) p.y = height;
+                if (p.y > height) p.y = 0;
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+        window.addEventListener("resize", () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            width = canvas.width;
+            height = canvas.height;
+        });
+    }
+    
+    // event binding and initial load
+    function init() {
+        buildCategoryButtons();
+        // load random default quote from "All"
+        currentQuoteObj = getRandomQuoteByCategory();
+        quoteTextDiv.textContent = `“${currentQuoteObj.text}”`;
+        quoteAuthorDiv.textContent = `— ${currentQuoteObj.author}`;
+        
+        newQuoteBtn.addEventListener("click", () => { loadNewQuote(); });
+        copyBtn.addEventListener("click", copyQuote);
+        shareBtn.addEventListener("click", shareQuote);
+        darkToggle.addEventListener("click", toggleDarkMode);
+        autoCheck.addEventListener("change", toggleAuto);
+        
+        textSizeSlider.addEventListener("input", (e) => updateTextSize(e.target.value));
+        brightnessSlider.addEventListener("input", (e) => updateBrightness(parseFloat(e.target.value)));
+        widthSlider.addEventListener("input", (e) => updateBoxWidth(parseInt(e.target.value)));
+        
+        // initial sliders values
+        updateTextSize(24);
+        updateBrightness(1);
+        updateBoxWidth(85);
+        
+        // extra buttons for favorites and user quote
+        const favBtn = document.createElement("button");
+        favBtn.innerHTML = "❤️ Favorite";
+        favBtn.style.background = "#facc15aa";
+        favBtn.addEventListener("click", addCurrentToFavorites);
+        const addQuoteBtn = document.createElement("button");
+        addQuoteBtn.innerHTML = "✍️ Add Quote";
+        addQuoteBtn.addEventListener("click", allowUserAddQuote);
+        const controlsDiv = document.querySelector(".controls");
+        controlsDiv.appendChild(favBtn);
+        controlsDiv.appendChild(addQuoteBtn);
+        
+        renderFavorites();
+        clearFavBtn.addEventListener("click", () => {
+            if (confirm("Clear all favorite quotes?")) {
+                favorites = [];
+                saveFavoritesToLocal();
+            }
+        });
+        
+        initParticles();
+        // optional background music toggle (lofi simulation without AutoPlay policy) – we add a mute button style: simple hint
+        const musicBtn = document.createElement("button");
+        musicBtn.innerHTML = "🎵 Lo-fi (click)";
+        let audioCtxGlobal = null;
+        let isMusicPlaying = false;
+        musicBtn.addEventListener("click", () => {
+            if (!audioCtxGlobal) {
+                audioCtxGlobal = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtxGlobal.createOscillator();
+                const gain = audioCtxGlobal.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtxGlobal.destination);
+                osc.type = "sine";
+                osc.frequency.value = 174;
+                gain.gain.value = 0.05;
+                osc.start();
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtxGlobal.currentTime + 60);
+                isMusicPlaying = true;
+                musicBtn.innerHTML = "🔇 Stop lofi";
+            } else {
+                audioCtxGlobal.close();
+                audioCtxGlobal = null;
+                isMusicPlaying = false;
+                musicBtn.innerHTML = "🎵 Lo-fi (click)";
+            }
+        });
+        controlsDiv.appendChild(musicBtn);
+    }
+    
+    init();
+</script>
+</body>
+</html>
